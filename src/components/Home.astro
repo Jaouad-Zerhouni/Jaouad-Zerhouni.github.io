@@ -172,7 +172,7 @@ const toolLogo = (slug?: string) => (slug ? `/logos/tools/${slug.includes('.') ?
                       {badge.logo ? (
                         <>
                           <img src={badge.logo} alt={badge.label} />
-                          {badge.cls === 'edp' ? <span class="cap">Web of Conferences</span> : null}
+                          {badge.cls === 'edp' ? <img class="edp-pub" src="/logos/tools/edp-sciences.png" alt="EDP Sciences" /> : null}
                         </>
                       ) : (
                         <span>{badge.label}</span>
@@ -819,18 +819,19 @@ const toolLogo = (slug?: string) => (slug ? `/logos/tools/${slug.includes('.') ?
     background: #ffffff;
     border: 1px solid var(--line);
   }
+  .pub-badge.edp {
+    height: 84px;
+    padding: 6px 4px;
+    gap: 6px;
+  }
   .pub-badge.edp img {
-    width: 48px;
+    width: 46px;
     height: auto;
     border-radius: 5px;
   }
-  .pub-badge .cap {
-    font-size: 0.56rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    color: #4f6180;
-    text-align: center;
-    line-height: 1.15;
+  .pub-badge.edp img.edp-pub {
+    width: 70px;
+    border-radius: 0;
   }
   .pub-badge.press {
     background: var(--sun-soft);
@@ -1421,6 +1422,10 @@ const toolLogo = (slug?: string) => (slug ? `/logos/tools/${slug.includes('.') ?
       flex-direction: row;
       height: auto;
       width: fit-content;
+      padding: 6px 12px;
+    }
+    .pub-badge.edp {
+      height: auto;
       padding: 6px 12px;
     }
     .org-logo {
