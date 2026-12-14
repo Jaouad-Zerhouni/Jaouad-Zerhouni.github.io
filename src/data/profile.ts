@@ -227,7 +227,6 @@ export const education = [
     period: '09/2019 → 07/2025',
     logo: '/logos/org/ensam-emblem.png',
     points: [
-      'Final average: 13.81/20. Master’s thesis (PFE): 16.5/20.',
       'Coursework: energy conversion systems, thermal and hydraulic machines, industrial thermal engineering and combustion, energy efficiency and renewable energy, numerical methods and probability, linear programming and statistics, multiphysics modelling and simulation, economics.',
     ],
   },

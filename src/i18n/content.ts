@@ -109,7 +109,6 @@ const fr: Override = {
       place: 'Meknès, Maroc',
       school: 'ENSAM Meknès, Université Moulay Ismail',
       points: [
-        'Moyenne générale : 13,81/20. Projet de fin d’études (PFE) : 16,5/20.',
         'Enseignements : systèmes de conversion d’énergie, machines thermiques et hydrauliques, thermique industrielle et combustion, efficacité énergétique et énergies renouvelables, méthodes numériques et probabilités, programmation linéaire et statistiques, modélisation et simulation multiphysique, économie.',
       ],
     },
@@ -268,7 +267,6 @@ const es: Override = {
       place: 'Meknès, Marruecos',
       school: 'ENSAM Meknès, Universidad Moulay Ismail',
       points: [
-        'Nota media: 13,81/20. Trabajo de fin de estudios (PFE): 16,5/20.',
         'Asignaturas: sistemas de conversión de energía, máquinas térmicas e hidráulicas, ingeniería térmica industrial y combustión, eficiencia energética y energías renovables, métodos numéricos y probabilidad, programación lineal y estadística, modelización y simulación multifísica, economía.',
       ],
     },
@@ -427,7 +425,6 @@ const it: Override = {
       place: 'Meknès, Marocco',
       school: 'ENSAM Meknès, Università Moulay Ismail',
       points: [
-        'Media finale: 13,81/20. Tesi di fine studi (PFE): 16,5/20.',
         'Insegnamenti: sistemi di conversione dell’energia, macchine termiche e idrauliche, termotecnica industriale e combustione, efficienza energetica ed energie rinnovabili, metodi numerici e probabilità, programmazione lineare e statistica, modellazione e simulazione multifisica, economia.',
       ],
     },
