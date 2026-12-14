@@ -1,0 +1,345 @@
+---
+import '../styles/global.css';
+import Icon from '../components/Icon.astro';
+import { getContent } from '../i18n/content';
+import { ui, languages, langs, type Lang } from '../i18n/ui';
+
+interface Props {
+  lang?: Lang;
+  title?: string;
+  description?: string;
+}
+const { lang = 'en' } = Astro.props;
+const t = ui[lang];
+const { profile } = getContent(lang);
+const { title = `${profile.name} | ${t.metaTitle}`, description = `${profile.name}: ${t.metaDescription}` } = Astro.props;
+
+const canonical = new URL(languages[lang].path, Astro.site);
+const nav = (['about', 'research', 'publications', 'software', 'experience', 'education', 'skills', 'contact'] as const).map(
+  (k) => [t.nav[k], `#${k}`],
+);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: profile.name,
+  jobTitle: profile.role,
+  affiliation: { '@type': 'CollegeOrUniversity', name: profile.affiliation },
+  alumniOf: { '@type': 'CollegeOrUniversity', name: 'ENSAM Meknès, Moulay Ismail University' },
+  address: { '@type': 'PostalAddress', addressLocality: 'Meknès', addressCountry: 'MA' },
+  url: Astro.site?.toString(),
+  sameAs: Object.values(profile.links),
+  knowsAbout: ['Solar energy', 'Concentrated solar power', 'Machine learning', 'Time series forecasting', 'Bibliometrics', 'Hydrogen'],
+};
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#1d4ed8" />
+    <meta property="og:type" content="profile" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="citation_author" content={profile.name} />
+    <meta property="og:locale" content={{ en: 'en_US', fr: 'fr_FR', es: 'es_ES', it: 'it_IT' }[lang]} />
+    {langs.map((l) => <link rel="alternate" hreflang={l} href={new URL(languages[l].path, Astro.site)} />)}
+    <link rel="alternate" hreflang="x-default" href={new URL('/', Astro.site)} />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script is:inline>
+      (() => {
+        const saved = localStorage.getItem('theme');
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">{t.skip}</a>
+    <header class="topbar no-print">
+      <div class="container bar">
+        <a href="#top" class="brand" aria-label={t.home}>
+          <span class="logo-mark">JZ</span>
+          <span class="brand-name">Jaouad Zerhouni</span>
+        </a>
+        <nav class="nav" aria-label="Main">
+          {nav.map(([label, href]) => <a href={href}>{label}</a>)}
+        </nav>
+        <div class="bar-actions">
+          <details class="lang-menu">
+            <summary class="icon-btn lang-btn" aria-label={t.language} title={t.language}>
+              <Icon name="globe" size={16} /><span class="mono">{languages[lang].short}</span>
+            </summary>
+            <div class="lang-panel card">
+              {langs.map((l) => (
+                <a href={languages[l].path} hreflang={l} lang={l} class={l === lang ? 'current' : ''} aria-current={l === lang ? 'page' : undefined}>
+                  <span class="mono">{languages[l].short}</span> {languages[l].label}
+                </a>
+              ))}
+            </div>
+          </details>
+          <button id="theme-toggle" class="icon-btn" aria-label={t.theme}>
+            <span class="i-sun"><Icon name="sun" size={18} /></span>
+            <span class="i-moon"><Icon name="moon" size={18} /></span>
+          </button>
+          <details class="mobile-nav">
+            <summary class="icon-btn" aria-label={t.menu}><Icon name="menu" size={18} /></summary>
+            <div class="mobile-panel card">
+              {nav.map(([label, href]) => <a href={href}>{label}</a>)}
+            </div>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="footer">
+      <div class="container foot">
+        <span>© {new Date().getFullYear()} {profile.name}</span>
+        <span class="mono">{t.footer}</span>
+      </div>
+    </footer>
+
+    <script>
+      const root = document.documentElement;
+      document.getElementById('theme-toggle')?.addEventListener('click', () => {
+        const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = next;
+        localStorage.setItem('theme', next);
+      });
+
+      // keep the current section when switching language
+      document.querySelectorAll<HTMLAnchorElement>('.lang-panel a').forEach((a) =>
+        a.addEventListener('click', () => {
+          if (location.hash) a.href = a.pathname + location.hash;
+        }),
+      );
+      document.addEventListener('click', (e) => {
+        document.querySelectorAll('details.lang-menu[open], details.mobile-nav[open]').forEach((d) => {
+          if (!d.contains(e.target as Node)) d.removeAttribute('open');
+        });
+      });
+
+      document.querySelectorAll('.mobile-panel a').forEach((a) =>
+        a.addEventListener('click', () => a.closest('details')?.removeAttribute('open')),
+      );
+
+      const io = new IntersectionObserver(
+        (entries) =>
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              e.target.classList.add('visible');
+              io.unobserve(e.target);
+            }
+          }),
+        { threshold: 0.12 },
+      );
+      document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+
+      const links = [...document.querySelectorAll<HTMLAnchorElement>('.nav a')];
+      const spy = new IntersectionObserver(
+        (entries) =>
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              links.forEach((l) => l.classList.toggle('active', l.getAttribute('href') === `#${e.target.id}`));
+            }
+          }),
+        { rootMargin: '-45% 0px -50% 0px' },
+      );
+      document.querySelectorAll('section[id]').forEach((s) => spy.observe(s));
+    </script>
+
+    <style>
+      .skip {
+        position: absolute;
+        left: -9999px;
+      }
+      .skip:focus {
+        left: 12px;
+        top: 12px;
+        z-index: 100;
+        background: var(--card);
+        padding: 8px 12px;
+        border-radius: 8px;
+      }
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        backdrop-filter: blur(12px) saturate(1.4);
+        background: color-mix(in srgb, var(--bg) 82%, transparent);
+        border-bottom: 1px solid var(--line);
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 64px;
+        gap: 16px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        font-weight: 600;
+      }
+      .logo-mark {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        font-family: var(--serif);
+        font-size: 0.95rem;
+        color: #ffffff;
+        background: linear-gradient(135deg, #60a5fa, #2563eb 55%, #1e3a8a);
+      }
+      .nav {
+        display: flex;
+        gap: 4px;
+      }
+      .nav a {
+        text-decoration: none;
+        font-size: 0.9rem;
+        color: var(--muted);
+        padding: 6px 10px;
+        border-radius: 8px;
+        transition: color 0.15s, background 0.15s;
+      }
+      .nav a:hover,
+      .nav a.active {
+        color: var(--text);
+        background: var(--bg-alt);
+      }
+      .bar-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .icon-btn {
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--text);
+        cursor: pointer;
+        list-style: none;
+      }
+      .icon-btn::-webkit-details-marker {
+        display: none;
+      }
+      .icon-btn:hover {
+        border-color: var(--sun);
+      }
+      :global([data-theme='dark']) .i-sun,
+      :global([data-theme='light']) .i-moon {
+        display: none;
+      }
+      .i-sun,
+      .i-moon {
+        display: grid;
+      }
+      .mobile-nav {
+        display: none;
+        position: relative;
+      }
+      .lang-menu {
+        position: relative;
+      }
+      .lang-btn {
+        width: auto;
+        padding: 0 10px;
+        display: flex;
+        gap: 6px;
+        font-size: 0.78rem;
+        font-weight: 600;
+      }
+      .lang-panel {
+        position: absolute;
+        right: 0;
+        top: 46px;
+        display: flex;
+        flex-direction: column;
+        padding: 6px;
+        min-width: 170px;
+        z-index: 60;
+      }
+      .lang-panel a {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 8px 12px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 0.9rem;
+      }
+      .lang-panel a .mono {
+        font-size: 0.72rem;
+        color: var(--muted);
+        width: 20px;
+      }
+      .lang-panel a:hover {
+        background: var(--bg-alt);
+      }
+      .lang-panel a.current {
+        background: var(--sun-soft);
+        color: var(--sun);
+        font-weight: 600;
+      }
+      .mobile-panel {
+        position: absolute;
+        right: 0;
+        top: 46px;
+        display: flex;
+        flex-direction: column;
+        padding: 8px;
+        min-width: 180px;
+      }
+      .mobile-panel a {
+        padding: 8px 12px;
+        text-decoration: none;
+        border-radius: 8px;
+      }
+      .mobile-panel a:hover {
+        background: var(--bg-alt);
+      }
+      @media (max-width: 900px) {
+        .nav {
+          display: none;
+        }
+        .mobile-nav {
+          display: block;
+        }
+      }
+      .footer {
+        border-top: 1px solid var(--line);
+        padding: 28px 0;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .foot .mono {
+        font-size: 0.75rem;
+      }
+    </style>
+  </body>
+</html>

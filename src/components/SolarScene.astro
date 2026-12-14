@@ -1,0 +1,371 @@
+---
+// Decorative hero illustration: sun, PV array, solar air collector, CSP parabolic trough
+// and a small neural network, drawn in the site's blue palette.
+interface Props {
+  labels?: { pv: string; sac: string; ptc: string; nn: string; capPtc: string };
+}
+const { labels = { pv: 'PV', sac: 'air collector', ptc: 'CSP · PTC', nn: 'ANN', capPtc: 'PTC' } } = Astro.props;
+
+// Neural network layout
+const layers = [
+  { x: 330, ys: [62, 106, 150] },
+  { x: 396, ys: [44, 84, 124, 164] },
+  { x: 462, ys: [70, 140] },
+  { x: 522, ys: [105] },
+];
+const edges: { x1: number; y1: number; x2: number; y2: number; k: number }[] = [];
+layers.slice(0, -1).forEach((l, li) => {
+  const next = layers[li + 1];
+  l.ys.forEach((y1) => next.ys.forEach((y2) => edges.push({ x1: l.x, y1, x2: next.x, y2, k: li })));
+});
+const inputs = ['GHI', 'T', 't'];
+
+// PV panel (perspective): A bottom-left, B bottom-right, C top-right, D top-left
+const A = [22, 328], B = [136, 328], C = [170, 256], D = [56, 256];
+const lerp = (p: number[], q: number[], t: number) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+const pvRows = [1 / 3, 2 / 3].map((t) => [lerp(A, D, t), lerp(B, C, t)]);
+const pvCols = [0.2, 0.4, 0.6, 0.8].map((s) => [lerp(A, B, s), lerp(D, C, s)]);
+const pt = (p: number[]) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+
+// Parabolic trough (cross-section): y = vy - (x - cx)^2 / (4f), focus at (cx, vy - f)
+const cx = 456, vy = 326, f = 40, half = 82;
+const py = (x: number) => vy - (x - cx) ** 2 / (4 * f);
+const fy = vy - f;
+const mirror = `M${cx - half} ${py(cx - half).toFixed(1)} Q${cx} ${(py(cx - half) + (2 * half * half) / (4 * f)).toFixed(1)} ${cx + half} ${py(cx + half).toFixed(1)}`;
+const hits = [-66, -36, 36, 66].map((dx) => [cx + dx, py(cx + dx)]);
+---
+
+<figure class="scene card" aria-label="Illustration: a photovoltaic panel, a solar air collector and a parabolic trough collector under the sun, with a neural network that models them">
+  <div class="scene-head mono">
+    <span><i class="k k-pv"></i>{labels.pv}</span>
+    <span><i class="k k-sac"></i>{labels.sac}</span>
+    <span><i class="k k-ptc"></i>{labels.ptc}</span>
+    <span><i class="k k-nn"></i>{labels.nn}</span>
+  </div>
+  <svg viewBox="0 0 560 384" role="img" aria-hidden="true">
+    <defs>
+      <radialGradient id="sc-glow">
+        <stop offset="0" stop-color="#bfdbfe" stop-opacity="0.95" />
+        <stop offset="0.45" stop-color="#60a5fa" stop-opacity="0.35" />
+        <stop offset="1" stop-color="#60a5fa" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="sc-pv" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#3b82f6" />
+        <stop offset="1" stop-color="#1e3a8a" />
+      </linearGradient>
+      <linearGradient id="sc-mirror" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#e0f2fe" />
+        <stop offset="1" stop-color="#7dd3fc" />
+      </linearGradient>
+      <marker id="sc-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0 0 10 5 0 10z" fill="context-stroke" />
+      </marker>
+    </defs>
+
+    <!-- sun -->
+    <circle class="sun-glow" cx="84" cy="70" r="58" fill="url(#sc-glow)" />
+    <g class="sun-rays">
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
+        <line x1="84" y1="38" x2="84" y2="28" transform={`rotate(${a} 84 70)`} />
+      ))}
+    </g>
+    <circle class="sun-core" cx="84" cy="70" r="22" />
+
+    <!-- sunlight towards PV and air collector -->
+    <path class="ray flow" d="M98 92 L104 270" />
+    <path class="ray flow" d="M104 88 L238 292" />
+
+    <!-- neural network -->
+    <g class="nn">
+      {edges.map((e) => (
+        <line class={`edge ${(e.x1 + e.y1 + e.y2) % 3 === 0 ? 'flow' : ''}`} x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} />
+      ))}
+      {layers.map((l, li) =>
+        l.ys.map((y) => <circle class="node" cx={l.x} cy={y} r={li === layers.length - 1 ? 9 : 7} style={`animation-delay:${li * 0.45}s`} />),
+      )}
+      {inputs.map((t, i) => (
+        <text class="lbl" x="316" y={layers[0].ys[i] + 3.5} text-anchor="end">{t}</text>
+      ))}
+      <text class="lbl" x="537" y="109">ŷ</text>
+    </g>
+
+    <!-- ground -->
+    <rect class="ground" x="0" y="352" width="560" height="32" />
+    <line class="ground-line" x1="8" y1="352" x2="552" y2="352" />
+
+    <!-- PV panel -->
+    <g class="pv">
+      <line class="post" x1="40" y1="328" x2="40" y2="352" />
+      <line class="post" x1="152" y1="294" x2="152" y2="352" />
+      <polygon class="pv-face" points={[A, B, C, D].map(pt).join(' ')} />
+      {pvRows.map(([p, q]) => <line class="cell" x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} />)}
+      {pvCols.map(([p, q]) => <line class="cell" x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} />)}
+      <polygon class="pv-shine" points={`${pt(lerp(D, C, 0.05))} ${pt(lerp(D, C, 0.3))} ${pt(lerp(A, B, 0.12))} ${pt(lerp(A, B, 0.0))}`} />
+    </g>
+
+    <!-- solar air collector (side section) -->
+    <g class="sac">
+      <line class="post" x1="200" y1="336" x2="200" y2="352" />
+      <line class="post" x1="314" y1="282" x2="314" y2="352" />
+      <g transform="translate(192 340) rotate(-27)">
+        <rect class="sac-box" x="0" y="-20" width="142" height="20" rx="2" />
+        <line class="sac-glass" x1="0" y1="-20" x2="142" y2="-20" />
+        <line class="sac-plate" x1="2" y1="-13" x2="140" y2="-13" />
+        <line class="sac-air flow" x1="6" y1="-7" x2="136" y2="-7" />
+        <line class="sac-insul" x1="2" y1="-2" x2="140" y2="-2" />
+        <line class="air-in" x1="-30" y1="-7" x2="-4" y2="-7" marker-end="url(#sc-arrow)" />
+        <line class="air-out" x1="146" y1="-7" x2="172" y2="-7" marker-end="url(#sc-arrow)" />
+      </g>
+    </g>
+
+    <!-- CSP parabolic trough -->
+    <g class="ptc">
+      {hits.map(([x, y]) => <line class="ray flow" x1={x} y1="192" x2={x} y2={y} />)}
+      {hits.map(([x, y]) => <line class="ray reflect flow" x1={x} y1={y} x2={cx} y2={fy} />)}
+      <line class="post" x1={cx} y1={vy} x2={cx} y2="352" />
+      <line class="post" x1={cx} y1={fy + 7} x2={cx} y2={vy - 2} />
+      <path class="mirror" d={mirror} />
+      <circle class="tube-glass" cx={cx} cy={fy} r="8" />
+      <circle class="tube" cx={cx} cy={fy} r="4.5" />
+    </g>
+
+    <text class="cap" x="96" y="374" text-anchor="middle">{labels.pv}</text>
+    <text class="cap" x="262" y="374" text-anchor="middle">{labels.sac}</text>
+    <text class="cap" x={cx} y="374" text-anchor="middle">{labels.capPtc}</text>
+  </svg>
+</figure>
+
+<style>
+  .scene {
+    margin: 0;
+    padding: 18px 18px 14px;
+    position: relative;
+    overflow: hidden;
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--sea-soft) 70%, transparent), transparent 70%),
+      var(--card);
+  }
+  .scene::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(var(--line) 1px, transparent 1px);
+    background-size: 16px 16px;
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  .scene > * {
+    position: relative;
+  }
+  .scene-head {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .k {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 6px;
+    vertical-align: -1px;
+  }
+  .k-pv {
+    background: #1e40af;
+  }
+  .k-sac {
+    background: #0ea5e9;
+  }
+  .k-ptc {
+    background: #7dd3fc;
+  }
+  .k-nn {
+    background: var(--card);
+    border: 2px solid var(--sun);
+    border-radius: 50%;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  /* sun */
+  .sun-core {
+    fill: #ffffff;
+    stroke: var(--sun);
+    stroke-width: 3;
+  }
+  .sun-rays line {
+    stroke: var(--sun);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+  .sun-rays {
+    transform-box: view-box;
+    transform-origin: 84px 70px;
+    animation: spin 40s linear infinite;
+  }
+  .sun-glow {
+    transform-box: view-box;
+    transform-origin: 84px 70px;
+    animation: breathe 4s ease-in-out infinite;
+  }
+  .ray {
+    stroke: #60a5fa;
+    stroke-width: 1.4;
+    stroke-dasharray: 4 6;
+    opacity: 0.8;
+  }
+  .ray.reflect {
+    stroke: #0ea5e9;
+  }
+
+  /* neural network */
+  .edge {
+    stroke: var(--muted);
+    stroke-opacity: 0.25;
+    stroke-width: 1;
+  }
+  .edge.flow {
+    stroke: var(--sun);
+    stroke-opacity: 0.55;
+    stroke-dasharray: 3 7;
+  }
+  .node {
+    fill: var(--card);
+    stroke: var(--sun);
+    stroke-width: 2;
+    animation: fire 2.4s ease-in-out infinite;
+  }
+  .lbl {
+    font-family: var(--mono);
+    font-size: 10px;
+    fill: var(--muted);
+  }
+
+  /* ground and structures */
+  .ground {
+    fill: var(--sea-soft);
+    opacity: 0.7;
+  }
+  .ground-line {
+    stroke: var(--line);
+    stroke-width: 1.5;
+  }
+  .post {
+    stroke: var(--muted);
+    stroke-opacity: 0.7;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+  .pv-face {
+    fill: url(#sc-pv);
+    stroke: #1e3a8a;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+  .cell {
+    stroke: #bfdbfe;
+    stroke-opacity: 0.55;
+    stroke-width: 1;
+  }
+  .pv-shine {
+    fill: #ffffff;
+    opacity: 0.14;
+  }
+  .sac-box {
+    fill: var(--card);
+    stroke: #1e40af;
+    stroke-width: 1.6;
+  }
+  .sac-glass {
+    stroke: #7dd3fc;
+    stroke-width: 3;
+  }
+  .sac-plate {
+    stroke: #1e3a8a;
+    stroke-width: 2.5;
+  }
+  .sac-air {
+    stroke: #0ea5e9;
+    stroke-width: 2;
+    stroke-dasharray: 5 5;
+  }
+  .sac-insul {
+    stroke: var(--muted);
+    stroke-opacity: 0.5;
+    stroke-width: 2;
+    stroke-dasharray: 2 2;
+  }
+  .air-in,
+  .air-out {
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .air-in {
+    stroke: #7dd3fc;
+  }
+  .air-out {
+    stroke: #1d4ed8;
+  }
+  :global([data-theme='dark']) .air-out {
+    stroke: #60a5fa;
+  }
+  .mirror {
+    fill: none;
+    stroke: url(#sc-mirror);
+    stroke-width: 6;
+    stroke-linecap: round;
+  }
+  .tube-glass {
+    fill: none;
+    stroke: #7dd3fc;
+    stroke-width: 1.5;
+  }
+  .tube {
+    fill: #1e3a8a;
+    animation: hot 3s ease-in-out infinite;
+  }
+  .cap {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    fill: var(--muted);
+  }
+  .flow {
+    animation: dash 1.6s linear infinite;
+  }
+
+  @keyframes dash {
+    to {
+      stroke-dashoffset: -20;
+    }
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes breathe {
+    50% {
+      transform: scale(1.12);
+    }
+  }
+  @keyframes fire {
+    0%,
+    100% {
+      fill: var(--card);
+    }
+    40% {
+      fill: var(--sun-soft);
+    }
+  }
+  @keyframes hot {
+    50% {
+      fill: #2563eb;
+    }
+  }
+</style>

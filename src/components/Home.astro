@@ -1,0 +1,1445 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import SolarScene from '../components/SolarScene.astro';
+import type { Publication } from '../data/profile';
+import { getContent } from '../i18n/content';
+import { ui, type Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = ui[lang];
+const { profile, interests, software, publications, news, education, experience, skills, statistics, competitive, languages } =
+  getContent(lang);
+
+const pubs = [...publications].sort((a, b) => b.year - a.year);
+const years = [...new Set(pubs.map((p) => p.year))];
+const nConf = pubs.filter((p) => p.type === 'Conference paper').length;
+const nChap = pubs.filter((p) => p.type === 'Book chapter').length;
+const nFirst = pubs.filter((p) => p.authors[0] === 'J. Zerhouni').length;
+
+const publisherBadge: Record<Publication['publisher'], { label: string; logo?: string; cls: string }> = {
+  IEEE: { label: 'IEEE', logo: '/logos/tools/ieee.svg', cls: 'ieee' },
+  Springer: { label: 'Springer Nature', logo: '/logos/tools/springer-nature-stacked.svg', cls: 'springer' },
+  'EDP Sciences': { label: 'E3S Web of Conferences', logo: '/logos/tools/e3s.png', cls: 'edp' },
+  Forthcoming: { label: t.inPress, cls: 'press' },
+};
+
+const toBibAuthors = (authors: string[]) => authors.join(' and ');
+const bibtex = (p: Publication) => {
+  const fields: [string, string | undefined][] = [
+    ['title', `{${p.title}}`],
+    ['author', toBibAuthors(p.authors)],
+    [p.bibtype === 'inproceedings' ? 'booktitle' : 'booktitle', p.publisher === 'Forthcoming' ? undefined : p.venue],
+    ['year', String(p.year)],
+    ['pages', p.pages],
+    ['publisher', p.publisher === 'Forthcoming' ? undefined : p.publisher],
+    ['doi', p.doi],
+    ['note', p.status],
+  ];
+  const body = fields
+    .filter(([, v]) => v)
+    .map(([k, v]) => `  ${k.padEnd(9)} = {${v}}`)
+    .join(',\n');
+  return `@${p.bibtype}{${p.id},\n${body}\n}`;
+};
+
+const toolLogo = (slug?: string) => (slug ? `/logos/tools/${slug.includes('.') ? slug : `${slug}.svg`}` : undefined);
+---
+
+<Base lang={lang}>
+  <!-- HERO -->
+  <section class="hero" id="top">
+    <div class="sunrise" aria-hidden="true"></div>
+    <div class="container hero-grid">
+      <div class="hero-text">
+        <p class="eyebrow mono"><span class="pulse"></span> {t.eyebrow}</p>
+        <h1>
+          Jaouad <span class="accent">Zerhouni</span>
+        </h1>
+        <p class="role">{t.rolePrefix} <strong>{t.roleStrong}</strong></p>
+        <p class="lead">{profile.tagline}</p>
+        <p class="where">
+          <Icon name="pin" size={16} />
+          {profile.affiliation} · {profile.location}
+        </p>
+        <div class="cta">
+          <a class="btn primary" href="#publications"><Icon name="doc" size={17} /> {t.ctaPublications}</a>
+          <a class="btn" href="#software"><img src="/logos/tools/bibliominer.svg" alt="" width="17" height="17" /> Bibliominer</a>
+          <a class="btn" href={`mailto:${profile.email}`}><Icon name="mail" size={17} /> {t.ctaContact}</a>
+        </div>
+        <ul class="socials" aria-label={t.profiles}>
+          <li><a href={profile.links.orcid} target="_blank" rel="me noopener" title="ORCID"><img src="/logos/tools/orcid.svg" alt="" width="20" height="20" />ORCID</a></li>
+          <li><a href={profile.links.scopus} target="_blank" rel="me noopener" title="Scopus"><img src="/logos/tools/scopus.svg" alt="" width="20" height="20" />Scopus</a></li>
+          <li><a href={profile.links.linkedin} target="_blank" rel="me noopener" title="LinkedIn"><img src="/logos/tools/linkedin.svg" alt="" width="20" height="20" />LinkedIn</a></li>
+          <li><a href={profile.links.github} target="_blank" rel="me noopener" title="GitHub"><img class="invert-dark" src="/logos/tools/github.svg" alt="" width="20" height="20" />GitHub</a></li>
+        </ul>
+      </div>
+      <div class="hero-visual">
+        <SolarScene labels={t.scene} />
+        <div class="stats">
+          <div class="stat card"><b>{pubs.length}</b><span>{t.stats.pubs}</span></div>
+          <div class="stat card"><b>{nConf}</b><span>{t.stats.conf}</span></div>
+          <div class="stat card"><b>{nFirst}</b><span>{t.stats.first}</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="section" id="about">
+    <div class="container about-grid">
+      <div>
+        <div class="section-head"><span class="num">01</span><h2>{t.sections.about}</h2><span class="rule"></span></div>
+        <div class="bio reveal">
+          {profile.bio.map((p) => <p>{p}</p>)}
+        </div>
+        <div class="dual reveal">
+          <div class="dual-item">
+            <span class="chip sun">{t.researcher}</span>
+            <p>{t.researcherText}</p>
+          </div>
+          <div class="dual-item">
+            <span class="chip sea">{t.engineer}</span>
+            <p>{t.engineerText}</p>
+          </div>
+        </div>
+      </div>
+      <aside class="news card reveal" aria-labelledby="news-title">
+        <h3 id="news-title"><Icon name="sun" size={18} /> {t.news}</h3>
+        <ol>
+          {news.map((n) => (
+            <li>
+              <span class="mono date">{n.date}</span>
+              <span>{n.text}</span>
+            </li>
+          ))}
+        </ol>
+      </aside>
+    </div>
+  </section>
+
+  <!-- RESEARCH -->
+  <section class="section alt" id="research">
+    <div class="container">
+      <div class="section-head"><span class="num">02</span><h2>{t.sections.research}</h2><span class="rule"></span></div>
+      <div class="interests">
+        {interests.map((it, i) => (
+          <article class="interest card reveal" style={`transition-delay:${i * 60}ms`}>
+            <figure class="interest-media">
+              <img src={it.image} alt={it.alt} width="800" height="500" loading="lazy" />
+              {it.credit ? (
+                <a class="credit" href={it.credit.url} target="_blank" rel="noopener">{it.credit.text}</a>
+              ) : null}
+            </figure>
+            <div class="interest-body">
+              <h3>{it.title}</h3>
+              <p>{it.text}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- PUBLICATIONS -->
+  <section class="section" id="publications">
+    <div class="container">
+      <div class="section-head"><span class="num">03</span><h2>{t.sections.publications}</h2><span class="rule"></span></div>
+      <div class="pub-toolbar no-print">
+        <div class="filters" role="group" aria-label={t.filterLabel}>
+          <button class="filter active" data-filter="all">{t.all} <span>{pubs.length}</span></button>
+          <button class="filter" data-filter="Conference paper">{t.conferencePapers} <span>{nConf}</span></button>
+          <button class="filter" data-filter="Book chapter">{t.bookChapters} <span>{nChap}</span></button>
+        </div>
+        <a class="profile-link" href={profile.links.scopus} target="_blank" rel="noopener">{t.scopusProfile} <Icon name="external" size={14} /></a>
+      </div>
+
+      {years.map((y) => (
+        <div class="year-block" data-year={y}>
+          <h3 class="year mono">{y}</h3>
+          <ol class="pubs">
+            {pubs
+              .filter((p) => p.year === y)
+              .map((p) => {
+                const badge = publisherBadge[p.publisher];
+                const link = p.doi ? `https://doi.org/${p.doi}` : p.url;
+                return (
+                  <li class="pub card reveal" data-type={p.type}>
+                    <div class={`pub-badge ${badge.cls}`}>
+                      {badge.logo ? (
+                        <>
+                          <img src={badge.logo} alt={badge.label} />
+                          {badge.cls === 'edp' ? <span class="cap">Web of Conferences</span> : null}
+                        </>
+                      ) : (
+                        <span>{badge.label}</span>
+                      )}
+                    </div>
+                    <div class="pub-body">
+                      <h4>{link ? <a href={link} target="_blank" rel="noopener">{p.title}</a> : p.title}</h4>
+                      <p class="authors">
+                        {p.authors.map((a, i) => (
+                          <>
+                            {a === 'J. Zerhouni' ? <strong>{a}</strong> : a}
+                            {i < p.authors.length - 1 ? ', ' : ''}
+                          </>
+                        ))}
+                      </p>
+                      <p class="venue">
+                        <em>{p.venue}</em>
+                        {p.details ? <span> · {p.details}</span> : null}
+                      </p>
+                      <div class="pub-meta">
+                        <span class="chip">{t.pubType[p.type]}</span>
+                        {p.status ? <span class="chip sun">{t.status[p.status as keyof typeof t.status] ?? p.status}</span> : null}
+                        {p.tags.map((t) => <span class="chip sea">{t}</span>)}
+                      </div>
+                      <div class="pub-actions no-print">
+                        {p.doi ? (
+                          <a class="mini" href={`https://doi.org/${p.doi}`} target="_blank" rel="noopener">
+                            <Icon name="external" size={14} /> DOI <span class="mono">{p.doi}</span>
+                          </a>
+                        ) : null}
+                        <details class="bib">
+                          <summary class="mini"><Icon name="quote" size={14} /> BibTeX</summary>
+                          <div class="bib-box">
+                            <button class="copy" aria-label={t.copyBib} data-copied={t.copied}><Icon name="copy" size={14} /> {t.copy}</button>
+                            <pre class="mono">{bibtex(p)}</pre>
+                          </div>
+                        </details>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+          </ol>
+        </div>
+      ))}
+    </div>
+  </section>
+
+
+  <!-- SOFTWARE -->
+  <section class="section alt" id="software">
+    <div class="container">
+      <div class="section-head"><span class="num">04</span><h2>{t.sections.software}</h2><span class="rule"></span></div>
+      <article class="sw card reveal">
+        <div class="sw-main">
+          <div class="sw-title">
+            <img src={software.logo} alt="" width="52" height="52" />
+            <div>
+              <h3>{software.name}</h3>
+              <p class="sw-tag">{software.tagline}</p>
+            </div>
+          </div>
+          <p class="sw-desc">{software.description}</p>
+          <p class="sw-team">{software.team}</p>
+          <div class="sw-links">
+            <a class="btn primary" href={software.site.url} target="_blank" rel="noopener">
+              {software.site.label} <Icon name="external" size={15} />
+            </a>
+          </div>
+        </div>
+        <aside class="sw-side">
+          <p class="mono sw-label">$ pip install bibliominer-analysis</p>
+          <p class="sw-sub mono">{t.indicators}</p>
+          <div class="stat-chips">{software.indicators.map((t) => <span class="chip sea">{t}</span>)}</div>
+          <p class="sw-sub mono">{t.builtWith}</p>
+          <div class="stat-chips">{software.stack.map((t) => <span class="chip">{t}</span>)}</div>
+        </aside>
+      </article>
+      <div class="sw-products">
+        {software.products.map((pr, i) => (
+          <article class="sw-prod card reveal">
+            <div class="sw-prod-top">
+              <img src={pr.logo} alt="" width="40" height="40" />
+              <div>
+                <span class="mono sw-kind">0{i + 1} · {pr.kind}</span>
+                <h3 class={pr.logo.includes('pypi') ? 'mono' : ''}>{pr.name}</h3>
+              </div>
+            </div>
+            <p>{pr.text}</p>
+            <div class="stat-chips">{pr.tags.map((tg) => <span class="chip">{tg}</span>)}</div>
+            <div class="sw-links">
+              {pr.links.map((l) => (
+                <a class={`btn ${l.primary ? 'primary' : ''}`} href={l.url} target="_blank" rel="noopener">
+                  {l.label} <Icon name="external" size={15} />
+                </a>
+              ))}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- EXPERIENCE -->
+  <section class="section" id="experience">
+    <div class="container">
+      <div class="section-head"><span class="num">05</span><h2>{t.sections.experience}</h2><span class="rule"></span></div>
+      <div class="timeline">
+        {experience.map((e) => (
+          <article class="tl-item card reveal">
+            <div class={`org-logo ${e.logoDark ? 'dark' : ''}`}>
+              {e.logo ? <img src={e.logo} alt={e.org} loading="lazy" /> : <span class="monogram">{e.monogram}</span>}
+            </div>
+            <div class="tl-body">
+              <div class="tl-top">
+                <div>
+                  <h3>{e.title}</h3>
+                  <p class="subtitle">{e.subtitle}</p>
+                  <p class="org"><Icon name="briefcase" size={15} /> {e.org} · {e.place}</p>
+                </div>
+                <span class="period mono">{e.period}</span>
+              </div>
+              <ul>
+                {e.points.map((pt) => <li>{pt}</li>)}
+              </ul>
+              <div class="pub-meta">{e.stack.map((s) => <span class="chip">{s}</span>)}</div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- EDUCATION -->
+  <section class="section alt" id="education">
+    <div class="container">
+      <div class="section-head"><span class="num">06</span><h2>{t.sections.education}</h2><span class="rule"></span></div>
+      <div class="edu-banner card reveal">
+        <img src="/logos/org/umi.png" alt="Moulay Ismail University" loading="lazy" />
+        <span class="sep"></span>
+        <img src="/logos/org/ensam.png" alt="ENSAM Meknès, École Nationale Supérieure d'Arts et Métiers" loading="lazy" />
+      </div>
+      <div class="timeline">
+        {education.map((e) => (
+          <article class="tl-item card reveal">
+            <div class="org-logo">
+              <img src={e.logo} alt="ENSAM Meknès" loading="lazy" />
+            </div>
+            <div class="tl-body">
+              <div class="tl-top">
+                <div>
+                  <h3>{e.degree}</h3>
+                  {e.note ? <p class="subtitle">{e.note}</p> : null}
+                  <p class="org"><Icon name="cap" size={15} /> {e.school} · {e.place}</p>
+                </div>
+                <span class="period mono">{e.period}</span>
+              </div>
+              <ul>
+                {e.points.map((pt) => <li>{pt}</li>)}
+              </ul>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- SKILLS -->
+  <section class="section" id="skills">
+    <div class="container">
+      <div class="section-head"><span class="num">07</span><h2>{t.sections.skills}</h2><span class="rule"></span></div>
+      <div class="skills">
+        {skills.map((g) => (
+          <div class="skill-group card reveal">
+            <h3 class="mono">{g.group}</h3>
+            <ul>
+              {g.items.map((s) => (
+                <li class="tool">
+                  {s.logo ? (
+                    <img class={s.logo === 'github' ? 'invert-dark' : ''} src={toolLogo(s.logo)} alt="" width="28" height="28" loading="lazy" />
+                  ) : s.icon ? (
+                    <span class="tool-mono"><Icon name={s.icon} size={16} /></span>
+                  ) : (
+                    <span class="tool-mono">{s.name.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase()}</span>
+                  )}
+                  <span>{s.name}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        <div class="skill-group card reveal">
+          <h3 class="mono">{t.statistics}</h3>
+          <div class="stat-chips">{statistics.map((s) => <span class="chip sea">{s}</span>)}</div>
+          <h3 class="mono lang-title">{t.spokenLanguages}</h3>
+          <ul class="langs">
+            {languages.map((l) => (
+              <li>
+                <span>{l.name}</span>
+                <span class="bar"><span style={`width:${l.value}%`}></span></span>
+                <span class="mono lvl">{l.level}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPETITIVE PROGRAMMING -->
+  <section class="section alt" id="competitive">
+    <div class="container">
+      <div class="section-head"><span class="num">08</span><h2>{t.sections.competitive}</h2><span class="rule"></span></div>
+      <div class="cp-grid">
+        <div class="card cp-card reveal">
+          <h3><Icon name="trophy" size={18} /> {t.contests}</h3>
+          <ul class="contests">
+            {competitive.contests.map((c) => (
+              <li>
+                <span class={`contest-logo ${c.logo ? 'img' : ''}`} title={c.short}>
+                  {c.logo ? <img src={c.logo} alt={c.short} /> : <Icon name={c.icon ?? 'trophy'} size={20} />}
+                </span>
+                <span class="contest-text">
+                  <strong>{c.name}</strong>
+                  <span>{c.detail}</span>
+                </span>
+                {c.date ? <span class="mono muted">{c.date}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div class="card cp-card reveal">
+          <h3><Icon name="code" size={18} /> {t.solutionsOn}</h3>
+          <div class="platforms">
+            {competitive.platforms.map((p) => (
+              <a class="platform" href={p.url} target="_blank" rel="noopener">
+                {p.logo ? <img src={toolLogo(p.logo)} alt="" width="26" height="26" /> : <span class="tool-mono">{p.name.slice(0, 1)}</span>}
+                <span>{p.name}</span>
+                {p.note ? <span class="chip sun">{p.note}</span> : null}
+                <Icon name="arrow" size={15} />
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section class="section contact" id="contact">
+    <div class="container contact-inner reveal">
+      <h2>{t.contactTitle}</h2>
+      <p>{t.contactText}</p>
+      <div class="cta">
+        <a class="btn primary" href={`mailto:${profile.email}`}><Icon name="mail" size={17} /> {profile.email}</a>
+        <a class="btn" href={profile.links.linkedin} target="_blank" rel="noopener"><img src="/logos/tools/linkedin.svg" alt="" width="17" height="17" /> LinkedIn</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // Publication filters
+  const buttons = document.querySelectorAll<HTMLButtonElement>('.filter');
+  buttons.forEach((b) =>
+    b.addEventListener('click', () => {
+      buttons.forEach((x) => x.classList.toggle('active', x === b));
+      const f = b.dataset.filter;
+      document.querySelectorAll<HTMLElement>('.pub').forEach((p) => {
+        p.hidden = f !== 'all' && p.dataset.type !== f;
+      });
+      document.querySelectorAll<HTMLElement>('.year-block').forEach((y) => {
+        y.hidden = !y.querySelector('.pub:not([hidden])');
+      });
+    }),
+  );
+
+  // Copy BibTeX
+  document.querySelectorAll<HTMLButtonElement>('.copy').forEach((btn) =>
+    btn.addEventListener('click', async () => {
+      const text = btn.parentElement?.querySelector('pre')?.textContent ?? '';
+      await navigator.clipboard.writeText(text);
+      const old = btn.innerHTML;
+      btn.textContent = btn.dataset.copied ?? 'Copied ✓';
+      setTimeout(() => (btn.innerHTML = old), 1500);
+    }),
+  );
+</script>
+
+<style>
+  /* HERO */
+  .hero {
+    position: relative;
+    padding: 72px 0 88px;
+    overflow: hidden;
+  }
+  .sunrise {
+    position: absolute;
+    inset: -40% -10% auto auto;
+    width: 760px;
+    height: 760px;
+    background: radial-gradient(circle, rgb(96 165 250 / 0.30), rgb(37 99 235 / 0.10) 40%, transparent 68%);
+    filter: blur(10px);
+    pointer-events: none;
+  }
+  .hero-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 56px;
+    align-items: center;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    background: var(--card);
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin: 0 0 22px;
+  }
+  .pulse {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #0ea5e9;
+    box-shadow: 0 0 0 0 rgb(14 165 233 / 0.6);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    70% {
+      box-shadow: 0 0 0 8px rgb(14 165 233 / 0);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgb(14 165 233 / 0);
+    }
+  }
+  h1 {
+    font-size: clamp(2.8rem, 6vw, 4.4rem);
+    letter-spacing: -0.03em;
+  }
+  .accent {
+    background: linear-gradient(100deg, var(--sun), #2563eb 45%, var(--sea));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-style: italic;
+    padding-right: 0.12em;
+  }
+  .role {
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    margin: 12px 0 10px;
+    color: var(--muted);
+  }
+  .role strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .lead {
+    font-size: 1.08rem;
+    max-width: 52ch;
+    margin: 0 0 14px;
+  }
+  .where {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin: 0 0 26px;
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .socials {
+    list-style: none;
+    padding: 0;
+    margin: 26px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+  }
+  .socials a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.88rem;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .socials a:hover {
+    color: var(--text);
+  }
+  :global([data-theme='dark']) .invert-dark {
+    filter: invert(1);
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .stat {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+  }
+  .stat b {
+    font-family: var(--serif);
+    font-size: 1.8rem;
+    line-height: 1.1;
+    color: var(--sun);
+  }
+  .stat span {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  /* ABOUT */
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 48px;
+    align-items: start;
+  }
+  .bio p {
+    margin: 0 0 14px;
+    max-width: 68ch;
+  }
+  .dual {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 26px;
+  }
+  .dual-item {
+    border-left: 2px solid var(--line);
+    padding-left: 14px;
+  }
+  .dual-item p {
+    margin: 8px 0 0;
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+  .news {
+    padding: 22px 22px 8px;
+    position: sticky;
+    top: 88px;
+  }
+  .news h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.2rem;
+    margin-bottom: 14px;
+    color: var(--sun);
+  }
+  .news ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .news li {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 1px dashed var(--line);
+    font-size: 0.9rem;
+  }
+  .news .date {
+    font-size: 0.74rem;
+    color: var(--sea);
+    padding-top: 2px;
+  }
+
+  /* RESEARCH */
+  .interests {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  .interest {
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.2s, border-color 0.2s, opacity 0.6s ease;
+  }
+  .interest-media {
+    position: relative;
+    margin: 0;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: var(--sea-soft);
+  }
+  .interest-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+  }
+  .interest:hover .interest-media img {
+    transform: scale(1.04);
+  }
+  .credit {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    max-width: calc(100% - 12px);
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgb(6 16 31 / 0.6);
+    color: #e7eef9;
+    font-size: 0.62rem;
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0.85;
+  }
+  .credit:hover {
+    color: #fff;
+    opacity: 1;
+  }
+  .interest-body {
+    padding: 18px 22px 22px;
+    border-top: 3px solid var(--sun);
+  }
+  .interest:nth-child(even) .interest-body {
+    border-top-color: var(--sea);
+  }
+  .interest:hover {
+    transform: translateY(-3px);
+    border-color: var(--sun);
+  }
+  .interest h3 {
+    font-size: 1.12rem;
+    margin-bottom: 6px;
+  }
+  .interest p {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+
+  /* PUBLICATIONS */
+  .pub-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .filters {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .filter {
+    font: inherit;
+    font-size: 0.88rem;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .filter span {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    margin-left: 4px;
+    opacity: 0.7;
+  }
+  .filter.active {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+  .profile-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+  .year {
+    font-size: 0.9rem;
+    color: var(--sun);
+    margin: 26px 0 12px;
+    font-weight: 600;
+  }
+  .pubs {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+  }
+  .pub {
+    display: grid;
+    grid-template-columns: 84px 1fr;
+    gap: 20px;
+    padding: 20px 22px;
+    transition: border-color 0.2s, opacity 0.6s ease, transform 0.6s ease;
+  }
+  .pub:hover {
+    border-color: color-mix(in srgb, var(--sun) 50%, var(--line));
+  }
+  .pub-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 72px;
+    border-radius: 10px;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .pub-badge.ieee {
+    background: #00629b14;
+    color: #00629b;
+  }
+  .pub-badge.springer {
+    background: #ffffff;
+    border: 1px solid var(--line);
+  }
+  .pub-badge.springer img {
+    width: 66px;
+    height: auto;
+  }
+  .pub-badge.edp {
+    background: #ffffff;
+    border: 1px solid var(--line);
+  }
+  .pub-badge.edp img {
+    width: 48px;
+    height: auto;
+    border-radius: 5px;
+  }
+  .pub-badge .cap {
+    font-size: 0.56rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: #4f6180;
+    text-align: center;
+    line-height: 1.15;
+  }
+  .pub-badge.press {
+    background: var(--sun-soft);
+    color: var(--sun);
+  }
+  :global([data-theme='dark']) .pub-badge.ieee {
+    color: #7cc4f2;
+  }
+  :global([data-theme='dark']) .pub-badge.ieee img {
+    filter: brightness(1.8);
+  }
+  .pub h4 {
+    font-family: var(--serif);
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1.35;
+    margin: 0 0 6px;
+  }
+  .pub h4 a {
+    text-decoration: none;
+  }
+  .pub h4 a:hover {
+    text-decoration: underline;
+  }
+  .authors,
+  .venue {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+  .authors strong {
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: var(--sun);
+    text-underline-offset: 3px;
+  }
+  .pub-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .pub-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    align-items: flex-start;
+  }
+  .mini {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    text-decoration: none;
+    cursor: pointer;
+    list-style: none;
+    color: var(--text);
+  }
+  .mini .mono {
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .mini::-webkit-details-marker {
+    display: none;
+  }
+  .mini:hover {
+    border-color: var(--sun);
+    color: var(--text);
+  }
+  .bib[open] {
+    flex-basis: 100%;
+  }
+  .bib-box {
+    position: relative;
+    margin-top: 8px;
+  }
+  .bib pre {
+    margin: 0;
+    padding: 14px 16px;
+    font-size: 0.76rem;
+    line-height: 1.55;
+    background: var(--bg-alt);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow-x: auto;
+  }
+  .copy {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    font: inherit;
+    font-size: 0.75rem;
+    padding: 4px 9px;
+    border-radius: 7px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    cursor: pointer;
+  }
+
+
+  /* SOFTWARE */
+  .sw {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    overflow: hidden;
+  }
+  .sw-main {
+    padding: 28px;
+  }
+  .sw-title {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .sw-title img {
+    border-radius: 12px;
+  }
+  .sw-title h3 {
+    font-size: 1.6rem;
+  }
+  .sw-tag {
+    margin: 2px 0 0;
+    font-family: var(--serif);
+    font-style: italic;
+    color: #2563eb;
+  }
+  :global([data-theme='dark']) .sw-tag {
+    color: #60a5fa;
+  }
+  .sw-desc {
+    margin: 18px 0 20px;
+    max-width: 70ch;
+  }
+  .sw-team {
+    margin: -6px 0 20px;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+  .sw-products {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-top: 18px;
+  }
+  .sw-prod {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 22px;
+    border-top: 3px solid #60a5fa;
+  }
+  .sw-prod-top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .sw-prod-top img {
+    border-radius: 10px;
+    flex: none;
+  }
+  .sw-kind {
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #2563eb;
+  }
+  :global([data-theme='dark']) .sw-kind {
+    color: #60a5fa;
+  }
+  .sw-prod h3 {
+    margin: 2px 0 0;
+    font-size: 1.12rem;
+  }
+  .sw-prod h3.mono {
+    font-size: 1rem;
+  }
+  .sw-prod > p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--muted);
+    flex: 1;
+  }
+  .sw-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .sw-side {
+    background: #0b1b33;
+    color: #dbe6f7;
+    padding: 28px;
+  }
+  .sw-side .chip {
+    color: #b6c6e0;
+    border-color: #1e3356;
+  }
+  .sw-side .chip.sea {
+    background: rgb(96 165 250 / 0.14);
+    color: #93c5fd;
+    border-color: transparent;
+  }
+  .sw-label {
+    margin: 0 0 22px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #071226;
+    border: 1px solid #1e3356;
+    font-size: 0.8rem;
+    color: #60a5fa;
+  }
+  .sw-sub {
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8aa0c4;
+    margin: 18px 0 10px;
+  }
+  .sw-sub:first-of-type {
+    margin-top: 0;
+  }
+
+  /* TIMELINE */
+  .timeline {
+    display: grid;
+    gap: 18px;
+  }
+  .tl-item {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    gap: 22px;
+    padding: 24px;
+  }
+  .org-logo {
+    width: 92px;
+    height: 92px;
+    border-radius: 14px;
+    background: #fff;
+    border: 1px solid var(--line);
+    display: grid;
+    place-items: center;
+    padding: 10px;
+  }
+  .org-logo.dark {
+    background: #0f2a1c;
+  }
+  .org-logo img {
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .monogram {
+    font-family: var(--serif);
+    font-size: 1.7rem;
+    font-weight: 700;
+    color: var(--sun);
+  }
+  .tl-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .tl-top h3 {
+    font-size: 1.2rem;
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    font-style: italic;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .org {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0 0;
+    font-size: 0.9rem;
+    color: var(--sea);
+    font-weight: 500;
+  }
+  .period {
+    font-size: 0.76rem;
+    white-space: nowrap;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--sun-soft);
+    color: var(--sun);
+  }
+  .tl-body ul {
+    margin: 14px 0 0;
+    padding-left: 18px;
+    font-size: 0.94rem;
+  }
+  .tl-body li {
+    margin: 4px 0;
+  }
+  .tl-body li::marker {
+    color: var(--sun);
+  }
+  .edu-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 36px;
+    padding: 22px 32px;
+    margin-bottom: 18px;
+    background: #fff;
+  }
+  .edu-banner img {
+    height: 74px;
+    width: auto;
+    object-fit: contain;
+  }
+  .edu-banner .sep {
+    width: 1px;
+    height: 64px;
+    background: var(--line);
+  }
+
+  /* SKILLS */
+  .skills {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  .skill-group {
+    padding: 22px;
+  }
+  .skill-group h3 {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sun);
+    margin-bottom: 14px;
+  }
+  .skill-group ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .tool {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    font-size: 0.88rem;
+    transition: border-color 0.15s, transform 0.15s;
+  }
+  .tool:hover {
+    border-color: var(--sun);
+    transform: translateY(-1px);
+  }
+  .tool img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    flex: none;
+  }
+  .tool-mono {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    font-weight: 700;
+    background: var(--sea-soft);
+    color: var(--sea);
+  }
+  .stat-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .lang-title {
+    margin-top: 22px !important;
+  }
+  .skill-group .langs {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .langs li {
+    display: grid;
+    grid-template-columns: 70px 1fr 56px;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.88rem;
+  }
+  .langs .bar {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .langs .bar span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--sun), var(--sea));
+    border-radius: 3px;
+  }
+  .lvl {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  /* COMPETITIVE */
+  .cp-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  .cp-card {
+    padding: 24px;
+  }
+  .cp-card h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.15rem;
+    margin-bottom: 14px;
+  }
+  .contests {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .contests li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px dashed var(--line);
+    font-size: 0.94rem;
+  }
+  .contests li:first-child {
+    border-top: 0;
+  }
+  .contest-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.35;
+  }
+  .contest-text strong {
+    font-weight: 600;
+  }
+  .contest-text span {
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .muted {
+    flex: none;
+  }
+  .contest-logo {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 56px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--sun-soft);
+    color: var(--sun);
+  }
+  .contest-logo.img {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    padding: 3px;
+  }
+  .contest-logo img {
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .badge {
+    min-width: 52px;
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 6px;
+    border-radius: 6px;
+    background: var(--sun-soft);
+    color: var(--sun);
+  }
+  .muted {
+    margin-left: auto;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .platforms {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .platform {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.92rem;
+    transition: border-color 0.15s, transform 0.15s;
+  }
+  .platform :global(svg:last-child) {
+    margin-left: auto;
+    color: var(--muted);
+  }
+  .platform:hover {
+    border-color: var(--sun);
+    transform: translateY(-1px);
+    color: var(--text);
+  }
+
+  /* CONTACT */
+  .contact {
+    background:
+      radial-gradient(ellipse at 50% 120%, rgb(37 99 235 / 0.18), transparent 60%),
+      var(--bg-alt);
+    text-align: center;
+  }
+  .contact-inner {
+    max-width: 680px;
+  }
+  .contact h2 {
+    font-size: clamp(1.8rem, 3.4vw, 2.5rem);
+    margin-bottom: 12px;
+  }
+  .contact p {
+    color: var(--muted);
+    margin: 0 0 26px;
+  }
+  .contact .cta {
+    justify-content: center;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 980px) {
+    .hero-grid,
+    .about-grid {
+      grid-template-columns: 1fr;
+    }
+    .news {
+      position: static;
+    }
+    .interests,
+    .skills {
+      grid-template-columns: 1fr 1fr;
+    }
+    .sw,
+    .sw-products {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 680px) {
+    .hero {
+      padding-top: 40px;
+    }
+    .interests,
+    .skills,
+    .cp-grid,
+    .dual,
+    .platforms {
+      grid-template-columns: 1fr;
+    }
+    .pub,
+    .tl-item {
+      grid-template-columns: 1fr;
+    }
+    .pub-badge {
+      flex-direction: row;
+      height: auto;
+      width: fit-content;
+      padding: 6px 12px;
+    }
+    .org-logo {
+      width: 72px;
+      height: 72px;
+    }
+    .tl-top {
+      flex-direction: column;
+    }
+    .edu-banner {
+      flex-direction: column;
+      gap: 16px;
+    }
+    .edu-banner .sep {
+      width: 64px;
+      height: 1px;
+    }
+    .stats {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+</style>
